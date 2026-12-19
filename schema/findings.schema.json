@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/localdiff-guard/localdiff-guard/main/schema/findings.schema.json",
+  "$id": "https://raw.githubusercontent.com/antonocik/localdiff-guard/main/schema/findings.schema.json",
   "title": "LocalDiff Guard scan result",
   "description": "Output of `localdiff-guard --format json`. Secret material is always redacted.",
   "type": "object",
