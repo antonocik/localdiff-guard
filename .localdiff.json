@@ -1,0 +1,12 @@
+{
+  "$schema": "./schema/config.schema.json",
+  "failOn": "high",
+  "ignore": ["test/**", "src/rules/**"],
+  "allowlist": [
+    {
+      "rule": "security/eval",
+      "path": "integrations/**",
+      "reason": "Documentation examples for agents"
+    }
+  ]
+}

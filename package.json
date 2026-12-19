@@ -1,0 +1,58 @@
+{
+  "name": "localdiff-guard",
+  "version": "0.1.0",
+  "description": "Local-first guard for git diffs and pull requests. Catches leaked secrets, risky patterns and vulnerable dependencies before you push.",
+  "type": "module",
+  "bin": {
+    "localdiff-guard": "bin/localdiff-guard.js",
+    "ldg": "bin/localdiff-guard.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "bin",
+    "dist",
+    "data",
+    "action",
+    "schema",
+    ".pre-commit-hooks.yaml",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test",
+    "dev": "node --experimental-strip-types src/cli.ts",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "security",
+    "secrets",
+    "secret-scanning",
+    "git-diff",
+    "pull-request",
+    "pre-commit",
+    "local-first",
+    "privacy",
+    "code-review",
+    "static-analysis",
+    "sast",
+    "cli",
+    "ai-agents"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}

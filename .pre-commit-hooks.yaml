@@ -1,0 +1,17 @@
+- id: localdiff-guard
+  name: localdiff-guard (staged changes)
+  description: Scan staged changes for leaked secrets and risky patterns. Runs locally, never sends code anywhere.
+  entry: localdiff-guard scan --staged --fail-on high
+  language: node
+  types: [text]
+  pass_filenames: false
+  require_serial: true
+
+- id: localdiff-guard-markdown
+  name: localdiff-guard (write PR report)
+  description: Write a Markdown report of the staged changes to localdiff-guard-report.md.
+  entry: localdiff-guard scan --staged --fail-on none --format markdown --output localdiff-guard-report.md
+  language: node
+  types: [text]
+  pass_filenames: false
+  require_serial: true

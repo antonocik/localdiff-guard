@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/localdiff-guard/localdiff-guard/main/schema/config.schema.json",
+  "title": "LocalDiff Guard configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "failOn": {
+      "description": "Minimum severity that makes the command exit with status 1.",
+      "enum": ["critical", "high", "medium", "low", "info", "none"],
+      "default": "high"
+    },
+    "ignore": {
+      "description": "Extra globs to skip. Built-in defaults (node_modules, lockfiles, dist, ...) always apply.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "includeUntracked": {
+      "description": "Include untracked files when scanning the working tree.",
+      "type": "boolean",
+      "default": true
+    },
+    "maxFindings": {
+      "description": "Cap the number of reported findings.",
+      "type": "integer",
+      "minimum": 1,
+      "default": 200
+    },
+    "rules": {
+      "description": "Per-rule overrides keyed by rule id. Run `localdiff-guard rules` for the list.",
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "boolean" },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "enabled": { "type": "boolean" },
+              "severity": { "enum": ["critical", "high", "medium", "low", "info"] }
+            }
+          }
+        ]
+      }
+    },
+    "allowlist": {
+      "description": "Accepted findings. Every entry needs a rule id; path and match narrow it further.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rule"],
+        "properties": {
+          "rule": { "type": "string" },
+          "path": { "type": "string", "description": "Glob matched against the file path." },
+          "match": {
+            "type": "string",
+            "description": "Substring, or /regex/, matched against the finding message."
+          },
+          "reason": { "type": "string", "description": "Why this finding is acceptable." }
+        }
+      }
+    },
+    "llm": {
+      "description": "Optional local model review. Off by default; loopback endpoints only unless allowRemote is set.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean", "default": false },
+        "model": { "type": "string", "default": "qwen2.5-coder:7b" },
+        "endpoint": { "type": "string", "default": "http://127.0.0.1:11434" },
+        "allowRemote": { "type": "boolean", "default": false },
+        "timeoutMs": { "type": "integer", "minimum": 1000, "default": 90000 }
+      }
+    }
+  }
+}

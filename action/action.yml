@@ -1,0 +1,133 @@
+name: LocalDiff Guard
+description: Local-first security scan of the diff. Catches leaked secrets, risky patterns and vulnerable dependencies before code is pushed.
+author: localdiff-guard
+
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  fail-on:
+    description: Minimum severity that fails the step (critical, high, medium, low, info, none).
+    required: false
+    default: high
+  base:
+    description: Git ref to compare against. Defaults to the pull request base or the previous commit.
+    required: false
+    default: ''
+  sarif-file:
+    description: Path for the SARIF report. Leave empty to skip SARIF output.
+    required: false
+    default: localdiff-guard.sarif
+  version:
+    description: localdiff-guard version to run.
+    required: false
+    default: latest
+  working-directory:
+    description: Directory to run the scan in.
+    required: false
+    default: .
+
+outputs:
+  score:
+    description: Risk score from 0 (worst) to 100 (clean).
+    value: ${{ steps.scan.outputs.score }}
+  findings:
+    description: Number of findings.
+    value: ${{ steps.scan.outputs.findings }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20
+
+    - name: Resolve comparison range
+      id: range
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        INPUT_BASE: ${{ inputs.base }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+        BEFORE: ${{ github.event.before }}
+      run: |
+        set -euo pipefail
+        ZEROES="0000000000000000000000000000000000000000"
+        if [ -n "${INPUT_BASE}" ]; then
+          RANGE="${INPUT_BASE}...HEAD"
+        elif [ -n "${PR_BASE}" ] && [ "${PR_BASE}" != "${ZEROES}" ]; then
+          RANGE="${PR_BASE}...HEAD"
+        elif [ -n "${BEFORE}" ] && [ "${BEFORE}" != "${ZEROES}" ]; then
+          RANGE="${BEFORE}..HEAD"
+        elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+          RANGE="HEAD~1..HEAD"
+        elif git rev-parse --verify HEAD >/dev/null 2>&1; then
+          RANGE="$(git hash-object -t tree /dev/null)..HEAD"
+        else
+          RANGE=""
+        fi
+        echo "range=${RANGE}" >> "$GITHUB_OUTPUT"
+        echo "Comparing: ${RANGE:-nothing to compare}"
+
+    - name: Scan diff
+      id: scan
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        FAIL_ON: ${{ inputs.fail-on }}
+        RANGE: ${{ steps.range.outputs.range }}
+        SARIF_FILE: ${{ inputs.sarif-file }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -uo pipefail
+        ARGS=()
+        if [ -z "${RANGE}" ]; then
+          echo "::notice title=localdiff-guard::No diff to scan"
+          exit 0
+        fi
+        ARGS+=(--range "${RANGE}")
+
+        TMP="${RUNNER_TEMP:-/tmp}"
+        JSON_FILE="${TMP}/localdiff-guard.json"
+        MD_FILE="${TMP}/localdiff-guard.md"
+        SARIF_TMP="${TMP}/localdiff-guard.sarif"
+
+        npx --yes "localdiff-guard@${VERSION}" "${ARGS[@]}" \
+          --format json --fail-on "${FAIL_ON}" --output "${JSON_FILE}" > "${TMP}/localdiff-guard.log" 2>&1
+        STATUS=$?
+        cat "${TMP}/localdiff-guard.log" || true
+
+        if [ -f "${JSON_FILE}" ]; then
+          SCORE=$(node -p "require('${JSON_FILE}').summary.score" 2>/dev/null || echo "")
+          COUNT=$(node -p "require('${JSON_FILE}').summary.total" 2>/dev/null || echo "")
+          {
+            echo "score=${SCORE}"
+            echo "findings=${COUNT}"
+          } >> "$GITHUB_OUTPUT"
+
+          GITHUB_STEP_SUMMARY= npx --yes "localdiff-guard@${VERSION}" "${ARGS[@]}" \
+            --format markdown --fail-on none > "${MD_FILE}" 2>/dev/null || true
+          if [ -s "${MD_FILE}" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            cat "${MD_FILE}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+        fi
+
+        if [ -n "${SARIF_FILE}" ]; then
+          npx --yes "localdiff-guard@${VERSION}" "${ARGS[@]}" \
+            --format sarif --fail-on none > "${SARIF_TMP}" 2>/dev/null || true
+          if [ -s "${SARIF_TMP}" ]; then
+            mkdir -p "$(dirname "${SARIF_FILE}")"
+            cp "${SARIF_TMP}" "${SARIF_FILE}"
+          fi
+        fi
+
+        exit "${STATUS}"
+
+    - name: Upload SARIF
+      if: always() && inputs.sarif-file != ''
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.working-directory }}/${{ inputs.sarif-file }}
+        category: localdiff-guard

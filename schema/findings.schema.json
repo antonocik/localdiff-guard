@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/localdiff-guard/localdiff-guard/main/schema/findings.schema.json",
+  "title": "LocalDiff Guard scan result",
+  "description": "Output of `localdiff-guard --format json`. Secret material is always redacted.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["range", "findings", "summary", "files", "warnings", "failOn"],
+  "properties": {
+    "range": { "type": "string", "description": "What was compared, e.g. \"staged (index vs HEAD)\"." },
+    "failOn": { "enum": ["critical", "high", "medium", "low", "info", "none"] },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ruleId", "title", "severity", "category", "file", "message"],
+        "properties": {
+          "ruleId": { "type": "string", "examples": ["secret/aws-access-key-id"] },
+          "title": { "type": "string" },
+          "severity": { "enum": ["critical", "high", "medium", "low", "info"] },
+          "category": { "enum": ["secret", "security", "dependency", "style", "review"] },
+          "file": { "type": "string" },
+          "line": { "type": "integer", "minimum": 1 },
+          "message": { "type": "string" },
+          "snippet": { "type": "string", "description": "Redacted excerpt of the added line." },
+          "fix": { "type": "string" },
+          "docs": { "type": "string" }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["score", "grade", "counts", "total", "filesScanned", "filesSkipped", "addedLines", "elapsedMs"],
+      "properties": {
+        "score": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "grade": { "enum": ["A", "B", "C", "D", "F"] },
+        "total": { "type": "integer", "minimum": 0 },
+        "filesScanned": { "type": "integer", "minimum": 0 },
+        "filesSkipped": { "type": "integer", "minimum": 0 },
+        "addedLines": { "type": "integer", "minimum": 0 },
+        "elapsedMs": { "type": "integer", "minimum": 0 },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["critical", "high", "medium", "low", "info"],
+          "properties": {
+            "critical": { "type": "integer", "minimum": 0 },
+            "high": { "type": "integer", "minimum": 0 },
+            "medium": { "type": "integer", "minimum": 0 },
+            "low": { "type": "integer", "minimum": 0 },
+            "info": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "status", "addedCount", "removedCount"],
+        "properties": {
+          "path": { "type": "string" },
+          "status": { "enum": ["added", "modified", "deleted", "renamed", "binary"] },
+          "addedCount": { "type": "integer", "minimum": 0 },
+          "removedCount": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}
