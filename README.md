@@ -125,7 +125,7 @@ Using the [pre-commit](https://pre-commit.com) framework instead:
 
 ```yaml
 repos:
-  - repo: https://github.com/localdiff-guard/localdiff-guard
+  - repo: https://github.com/antonocik/localdiff-guard
     rev: v0.1.0
     hooks:
       - id: localdiff-guard
@@ -148,7 +148,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0          # the action needs history to diff the PR
-      - uses: localdiff-guard/localdiff-guard@v0.1
+      - uses: antonocik/localdiff-guard@v0.1
         with:
           fail-on: high
 ```
@@ -161,7 +161,7 @@ Optional. Create `.localdiff.json` (or add a `localdiff` key to `package.json`):
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/localdiff-guard/localdiff-guard/main/schema/config.schema.json",
+  "$schema": "https://raw.githubusercontent.com/antonocik/localdiff-guard/main/schema/config.schema.json",
   "failOn": "high",
   "ignore": ["docs/examples/**"],
   "rules": {
